@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack API Debug</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        button { padding: 10px 20px; margin: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .output { background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 4px; white-space: pre-wrap; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; width: 200px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FitTrack API Debug Tool</h1>
+        
+        <div class="section">
+            <h3>Current Storage</h3>
+            <div id="storage-info" class="output"></div>
+            <button onclick="checkStorage()">Check Storage</button>
+            <button onclick="clearStorage()">Clear Storage</button>
+        </div>
+
+        <div class="section">
+            <h3>Login Test</h3>
+            <input id="email" type="email" placeholder="Email" value="test@example.com">
+            <input id="password" type="password" placeholder="Password" value="password123">
+            <button onclick="testLogin()">Test Login</button>
+            <div id="login-result" class="output"></div>
+        </div>
+
+        <div class="section">
+            <h3>API Tests (after login)</h3>
+            <button onclick="testWorkoutPlans()">Test Workout Plans</button>
+            <button onclick="testActivateWorkout()">Test Activate Workout (ID: 1)</button>
+            <button onclick="testCreateChat()">Test Create Chat</button>
+            <button onclick="testReminders()">Test Reminders</button>
+            <div id="api-result" class="output"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        // Setup axios instance
+        const api = axios.create({
+            baseURL: API_BASE,
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        // Add request interceptor
+        api.interceptors.request.use(
+            (config) => {
+                const token = localStorage.getItem('token');
+                const userId = localStorage.getItem('userId');
+                if (token) {
+                    config.headers.Authorization = `Bearer ${token}`;
+                }
+                if (userId) {
+                    config.headers['x-user-id'] = userId;
+                }
+                console.log('Request config:', config);
+                return config;
+            },
+            (error) => Promise.reject(error)
+        );
+
+        function checkStorage() {
+            const token = localStorage.getItem('token');
+            const userId = localStorage.getItem('userId');
+            document.getElementById('storage-info').textContent = 
+                `Token: ${token ? 'Present' : 'Missing'}\nUserId: ${userId || 'Missing'}`;
+        }
+
+        function clearStorage() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userId');
+            checkStorage();
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('login-result');
+            
+            try {
+                const response = await api.post('/auth/login', { email, password });
+                console.log('Login response:', response.data);
+                
+                // Store the token and userId
+                localStorage.setItem('token', response.data.token);
+                localStorage.setItem('userId', response.data.userId || response.data.user?.id);
+                
+                resultDiv.className = 'output success';
+                resultDiv.textContent = 'Login successful!\n' + JSON.stringify(response.data, null, 2);
+                checkStorage();
+            } catch (error) {
+                console.error('Login error:', error);
+                resultDiv.className = 'output error';
+                resultDiv.textContent = 'Login failed:\n' + JSON.stringify(error.response?.data || error.message, null, 2);
+            }
+        }
+
+        async function testWorkoutPlans() {
+            const resultDiv = document.getElementById('api-result');
+            try {
+                const response = await api.get('/workout-plans');
+                console.log('Workout plans response:', response.data);
+                resultDiv.className = 'output success';
+                resultDiv.textContent = 'Workout plans fetched successfully:\n' + JSON.stringify(response.data, null, 2);
+            } catch (error) {
+                console.error('Workout plans error:', error);
+                resultDiv.className = 'output error';
+                resultDiv.textContent = 'Workout plans failed:\n' + JSON.stringify(error.response?.data || error.message, null, 2);
+            }
+        }
+
+        async function testActivateWorkout() {
+            const resultDiv = document.getElementById('api-result');
+            try {
+                const response = await api.post('/workout-plans/1/activate');
+                console.log('Activate workout response:', response.data);
+                resultDiv.className = 'output success';
+                resultDiv.textContent = 'Workout activation successful:\n' + JSON.stringify(response.data, null, 2);
+            } catch (error) {
+                console.error('Activate workout error:', error);
+                resultDiv.className = 'output error';
+                resultDiv.textContent = 'Workout activation failed:\n' + JSON.stringify(error.response?.data || error.message, null, 2);
+            }
+        }
+
+        async function testCreateChat() {
+            const resultDiv = document.getElementById('api-result');
+            try {
+                const response = await api.post('/chat/conversations');
+                console.log('Create chat response:', response.data);
+                resultDiv.className = 'output success';
+                resultDiv.textContent = 'Chat creation successful:\n' + JSON.stringify(response.data, null, 2);
+            } catch (error) {
+                console.error('Create chat error:', error);
+                resultDiv.className = 'output error';
+                resultDiv.textContent = 'Chat creation failed:\n' + JSON.stringify(error.response?.data || error.message, null, 2);
+            }
+        }
+
+        async function testReminders() {
+            const resultDiv = document.getElementById('api-result');
+            try {
+                const response = await api.get('/reminders');
+                console.log('Reminders response:', response.data);
+                resultDiv.className = 'output success';
+                resultDiv.textContent = 'Reminders fetched successfully:\n' + JSON.stringify(response.data, null, 2);
+            } catch (error) {
+                console.error('Reminders error:', error);
+                resultDiv.className = 'output error';
+                resultDiv.textContent = 'Reminders failed:\n' + JSON.stringify(error.response?.data || error.message, null, 2);
+            }
+        }
+
+        // Check storage on page load
+        window.onload = checkStorage;
+    </script>
+</body>
+</html>

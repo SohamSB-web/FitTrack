@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package exercise;
+
+service ExerciseService {
+  rpc CreateWorkout (WorkoutRequest) returns (WorkoutResponse);
+  rpc GetWorkouts (UserIdRequest) returns (WorkoutsListResponse);
+  rpc DeleteWorkout (WorkoutIdRequest) returns (DeleteResponse);
+}
+
+message WorkoutRequest {
+  string userId = 1;
+  string title = 2;
+  repeated Exercise exercises = 3;
+  string date = 4;
+}
+
+message Exercise {
+  string name = 1;
+  int32 sets = 2;
+  int32 reps = 3;
+}
+
+message WorkoutResponse {
+  string workoutId = 1;
+  string message = 2;
+}
+
+message UserIdRequest {
+  string userId = 1;
+}
+
+message WorkoutsListResponse {
+  repeated Workout workouts = 1;
+}
+
+message Workout {
+  string workoutId = 1;
+  string userId = 2;
+  string title = 3;
+  repeated Exercise exercises = 4;
+  string date = 5;
+}
+
+message WorkoutIdRequest {
+  string workoutId = 1;
+}
+
+message DeleteResponse {
+  string message = 1;
+}

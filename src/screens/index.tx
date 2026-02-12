@@ -1,0 +1,6 @@
+export { Dashboard } from './Dashboard';
+export { Workouts } from './Workouts';
+export { Nutrition } from './Nutrition';
+export { Progress } from './Progress';
+export { Profile } from './Profile';
+export { Chat } from './Chat';
